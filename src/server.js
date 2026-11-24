@@ -1,19 +1,26 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
 import { addTask, listTasks } from './tasks.js';
 
 const port = Number(process.env.PORT) || 3000;
 const page = new URL('../public/index.html', import.meta.url);
+const appScript = new URL('../public/app.js', import.meta.url);
 
 function sendJson(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify(body));
 }
 
-const server = createServer(async (req, res) => {
+export const server = createServer(async (req, res) => {
   if (req.method === 'GET' && req.url === '/') {
     res.writeHead(200, { 'Content-Type': 'text/html' });
     res.end(await readFile(page));
+    return;
+  }
+  if (req.method === 'GET' && req.url === '/app.js') {
+    res.writeHead(200, { 'Content-Type': 'text/javascript' });
+    res.end(await readFile(appScript));
     return;
   }
   if (req.method === 'GET' && req.url === '/api/tasks') {
@@ -34,4 +41,6 @@ const server = createServer(async (req, res) => {
   sendJson(res, 404, { error: 'Not found' });
 });
 
-server.listen(port, () => console.log(`Practice app on http://localhost:${port}`));
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  server.listen(port, () => console.log(`Practice app on http://localhost:${port}`));
+}
