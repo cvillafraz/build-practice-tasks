@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { addTask, listTasks } from './tasks.js';
+import { addTask, listTasks, setTaskDone } from './tasks.js';
 
 const port = Number(process.env.PORT) || 3000;
 const page = new URL('../public/index.html', import.meta.url);
@@ -36,6 +36,29 @@ export const server = createServer(async (req, res) => {
     } catch {
       sendJson(res, 400, { error: 'Body must be JSON' });
     }
+    return;
+  }
+  const match = req.method === 'PATCH' && req.url.match(/^\/api\/tasks\/(\d+)$/);
+  if (match) {
+    let raw = '';
+    for await (const chunk of req) raw += chunk;
+    let body;
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      sendJson(res, 400, { error: 'Body must be JSON' });
+      return;
+    }
+    if (body === null || typeof body !== 'object' || typeof body.done !== 'boolean') {
+      sendJson(res, 400, { error: '`done` must be a boolean' });
+      return;
+    }
+    const task = setTaskDone(Number(match[1]), body.done);
+    if (!task) {
+      sendJson(res, 404, { error: 'Task not found' });
+      return;
+    }
+    sendJson(res, 200, task);
     return;
   }
   sendJson(res, 404, { error: 'Not found' });
