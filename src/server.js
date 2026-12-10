@@ -7,9 +7,9 @@ const port = Number(process.env.PORT) || 3000;
 const page = new URL('../public/index.html', import.meta.url);
 const appScript = new URL('../public/app.js', import.meta.url);
 
-function sendJson(res, status, body) {
-  res.writeHead(status, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify(body));
+function sendJson(res, status, body, headers = {}, headOnly = false) {
+  res.writeHead(status, { 'Content-Type': 'application/json', ...headers });
+  res.end(headOnly ? undefined : JSON.stringify(body));
 }
 
 export const server = createServer(async (req, res) => {
@@ -59,6 +59,14 @@ export const server = createServer(async (req, res) => {
       return;
     }
     sendJson(res, 200, task);
+    return;
+  }
+  if (req.url.split('?')[0] === '/api/health') {
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      sendJson(res, 200, { status: 'ok' }, {}, req.method === 'HEAD');
+    } else {
+      sendJson(res, 405, { error: 'Method not allowed' }, { Allow: 'GET, HEAD' });
+    }
     return;
   }
   sendJson(res, 404, { error: 'Not found' });
