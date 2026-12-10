@@ -108,3 +108,37 @@ test('POST /api/tasks with invalid JSON returns 400', async () => {
   assert.equal(res.status, 400);
   assert.deepEqual(await res.json(), { error: 'Body must be JSON' });
 });
+
+test('GET /api/health returns 200 with { status: \'ok\' }', async () => {
+  const res = await fetchFn('/api/health');
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /application\/json/);
+  assert.deepEqual(await res.json(), { status: 'ok' });
+});
+
+test('GET /api/health ignores query strings', async () => {
+  const res = await fetchFn('/api/health?foo=bar');
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { status: 'ok' });
+});
+
+test('POST /api/health returns 405 with Allow: GET, HEAD', async () => {
+  const res = await fetchFn('/api/health', { method: 'POST' });
+  assert.equal(res.status, 405);
+  assert.equal(res.headers.get('allow'), 'GET, HEAD');
+  assert.match(res.headers.get('content-type'), /application\/json/);
+  assert.deepEqual(await res.json(), { error: 'Method not allowed' });
+});
+
+test('HEAD /api/health returns 200 with an empty body', async () => {
+  const res = await fetchFn('/api/health', { method: 'HEAD' });
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /application\/json/);
+  assert.equal(await res.text(), '');
+});
+
+test('GET /api/health/ (trailing slash) returns 404', async () => {
+  const res = await fetchFn('/api/health/');
+  assert.equal(res.status, 404);
+  assert.deepEqual(await res.json(), { error: 'Not found' });
+});
